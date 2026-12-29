@@ -1,3 +1,5 @@
+[![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125) [![rank](https://make.fun/badge/best-curling-game-20261228-2125/JavaZhangYu/frostline-curling/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125) [![reward](https://make.fun/badge/best-curling-game-20261228-2125/JavaZhangYu/frostline-curling/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
+
 # Frostline Curling — make.fun「Make the best curling game」参赛作品
 
 一款完整、原创、可离线游玩的 2D 俯视冰壶游戏：你对阵 AI 队长「Skip Blizzard」，打满 6 局，带后手（hammer）、逐局计分和胜负判定。纯静态文件，无任何网络请求，无第三方库。
