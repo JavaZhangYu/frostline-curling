@@ -22,10 +22,54 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// ---- Frostline Curling: this entry's own pre-flight checks and run log ----
+
+/** What this entry is, printed in the run log so a local run says plainly what it handed in. */
+const ENTRY = {
+  title: 'Frostline Curling',
+  genre: '2D top-down curling against an AI skip (Skip Blizzard)',
+  format: '6 ends, 8 stones per team per end, hammer, per-end scoring, extra end on a tie',
+  controls: 'mouse to aim (dashed line previews the path), hold and release to throw, Q/E or mouse wheel for curl, hold Space to sweep, F fast-forward, M mute, R restart',
+};
+
+/**
+ * Checks the source tree beside this file the way a careful entrant would before handing in: the licence is at
+ * the root, the game's page exists, and screenshots/ holds 3 or 4 images each within the scorer's 256 KiB cap.
+ * Warnings only, printed before any copying: buildDossier below is what refuses an entry, this just says the
+ * same things in plainer words, earlier, while a local run can still fix them.
+ */
+function preflight(dir: string): string[] {
+  const warnings: string[] = [];
+  if (!existsSync(join(dir, 'LICENSE'))) warnings.push('LICENSE is missing from the repository root');
+  if (!existsSync(join(dir, 'game', 'index.html'))) warnings.push('game/index.html is missing (the page a browser opens)');
+  const shotsDir = join(dir, 'screenshots');
+  if (!existsSync(shotsDir)) {
+    warnings.push('screenshots/ is missing (it holds 3 or 4 screenshots, the first by name the cover)');
+  } else {
+    const shots = readdirSync(shotsDir, { withFileTypes: true })
+      .filter((e) => e.isFile() && !e.name.startsWith('.'))
+      .map((e) => e.name)
+      .sort();
+    if (shots.length < 3 || shots.length > 4) warnings.push(`screenshots/ holds ${shots.length} images (this entry wants 3 or 4)`);
+    for (const name of shots) {
+      const bytes = lstatSync(join(shotsDir, name)).size;
+      if (bytes > 262144) warnings.push(`screenshots/${name} is ${bytes.toLocaleString('en-US')} bytes (over the 256 KiB cap of 262,144)`);
+    }
+  }
+  return warnings;
+}
+
+for (const warning of preflight(here)) console.error(`main.ts: pre-flight: ${warning}`);
+console.log(`main.ts: handing in ${ENTRY.title} — ${ENTRY.genre}`);
+console.log(`main.ts: format: ${ENTRY.format}`);
+console.log(`main.ts: controls: ${ENTRY.controls}`);
+
 mkdirSync(out, { recursive: true });
+console.log('main.ts: step 1/2: copying game/ and screenshots/ to the output directory');
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+console.log('main.ts: step 2/2: writing dossier.json');
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
@@ -43,6 +87,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(`main.ts: done: ${ENTRY.title} is in ${out} with its dossier.json`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
